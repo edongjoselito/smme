@@ -31,6 +31,28 @@
     if (!nav.contains(event.target) && !navToggle?.contains(event.target)) closeNav();
   });
 
+  const navDropdown = document.querySelector(".nav-dropdown");
+  const navDropdownToggle = navDropdown?.querySelector(".nav-dropdown__toggle");
+
+  navDropdownToggle?.addEventListener("click", () => {
+    const willOpen = !navDropdown.classList.contains("is-open");
+    navDropdown.classList.toggle("is-open", willOpen);
+    navDropdownToggle.setAttribute("aria-expanded", String(willOpen));
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!navDropdown?.classList.contains("is-open") || navDropdown.contains(event.target)) return;
+    navDropdown.classList.remove("is-open");
+    navDropdownToggle?.setAttribute("aria-expanded", "false");
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !navDropdown?.classList.contains("is-open")) return;
+    navDropdown.classList.remove("is-open");
+    navDropdownToggle?.setAttribute("aria-expanded", "false");
+    navDropdownToggle?.focus();
+  });
+
   const handleScroll = () => {
     const scrolled = window.scrollY > 12;
     header?.classList.toggle("is-scrolled", scrolled);
@@ -49,7 +71,13 @@
         observer.unobserve(entry.target);
       });
     }, { threshold: 0.12, rootMargin: "0px 0px -35px" });
-    revealItems.forEach((item) => revealObserver.observe(item));
+    revealItems.forEach((item) => {
+      if (item.getBoundingClientRect().top < window.innerHeight) {
+        item.classList.add("is-visible");
+      } else {
+        revealObserver.observe(item);
+      }
+    });
   } else {
     revealItems.forEach((item) => item.classList.add("is-visible"));
   }
