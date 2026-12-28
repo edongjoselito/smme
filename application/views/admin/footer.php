@@ -1,15 +1,30 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
-  </main>
 <?php if ($admin): ?>
-  <dialog class="confirm" id="confirm" aria-labelledby="confirm-title">
-    <h2 id="confirm-title"></h2>
-    <p id="confirm-text"></p>
-    <div class="actions">
-      <button class="btn btn--danger" type="button" data-confirm-yes>Delete</button>
-      <button class="btn" type="button" data-confirm-no>Keep it</button>
+      </div>
+    </main>
+  </div>
+  <dialog class="modal" id="form-modal" aria-labelledby="form-title" data-signed-out="<?= site_url('admin/login') ?>">
+    <div class="modal__panel" tabindex="-1">
+      <button class="modal__close" type="button" data-close aria-label="Close" title="Close"><?= icon('x') ?></button>
+      <div class="modal__form" id="form-modal-body"></div>
     </div>
   </dialog>
+  <dialog class="modal modal--ask" id="confirm" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text confirm-note">
+    <div class="modal__panel" tabindex="-1">
+      <span class="modal__icon"><?= icon('trash-2') ?></span>
+      <h2 id="confirm-title"></h2>
+      <p class="modal__name" id="confirm-text"></p>
+      <p class="modal__note" id="confirm-note"></p>
+      <div class="actions">
+        <button class="btn" type="button" id="confirm-no"></button>
+        <button class="btn btn--danger" type="button" id="confirm-yes"></button>
+      </div>
+    </div>
+  </dialog>
+<?php else: ?>
+      </div>
+    </main>
+  </div>
 <?php endif; ?>
-  <script src="<?= base_url('assets/admin.js') ?>?v=1"></script>
 </body>
 </html>

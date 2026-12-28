@@ -34,5 +34,6 @@ $programsActive = in_array($active, ['smea', 'sbm', 'siif', 'sgc'], true);
         </div>
         <a href="<?= site_url('resources') ?>"<?= $active === 'resources' ? ' class="is-active"' : '' ?>>Resources</a>
         <a href="<?= site_url('faq') ?>"<?= $active === 'faq' ? ' class="is-active"' : '' ?>>FAQ</a>
+        <a class="button button--small button--outline" href="<?= site_url('admin') ?>" rel="nofollow">Admin login</a>
         <a class="button button--small button--primary" href="https://depedmis.com" target="_blank" rel="noopener noreferrer">Login to MIS</a>
       </nav>

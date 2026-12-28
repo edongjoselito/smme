@@ -43,6 +43,9 @@ class Admin_Controller extends MY_Controller {
 
 	protected $guest_methods = array();
 
+	/** Set to TRUE in a controller that only the Super Admin may use. */
+	protected $super_only = FALSE;
+
 	public function __construct()
 	{
 		parent::__construct();
@@ -63,7 +66,7 @@ class Admin_Controller extends MY_Controller {
 			->set_header('X-Robots-Tag: noindex, nofollow, noarchive');
 
 		$this->load->library('session');
-		$this->load->helper(array('form', 'faq'));
+		$this->load->helper(array('form', 'faq', 'icon'));
 		$this->load->model('Admin_model');
 
 		$this->admin = $this->resume_session();
@@ -76,6 +79,10 @@ class Admin_Controller extends MY_Controller {
 		elseif ($this->admin->must_change_password && ! in_array($method, array('account', 'logout'), TRUE))
 		{
 			redirect('admin/account');
+		}
+		elseif ($this->super_only && $this->admin->role !== 'super_admin')
+		{
+			show_error('Only the Super Admin can open this page.', 403, 'Not available to your account');
 		}
 	}
 

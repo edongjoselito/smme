@@ -38,6 +38,13 @@ function faq_answer_html($text)
 	return $html;
 }
 
+/** The answer as one line of plain text. Escape it before printing. */
+function faq_answer_text($text, $limit)
+{
+	$plain = html_entity_decode(strip_tags(str_replace('<', ' <', faq_answer_html($text))), ENT_QUOTES, 'UTF-8');
+	return mb_substr(trim(preg_replace('/\s+/u', ' ', $plain)), 0, $limit);
+}
+
 function faq_inline_html($text)
 {
 	// Links are lifted out first so the * in a URL is not read as formatting.

@@ -9,6 +9,8 @@ CREATE TABLE admin_users (
   id                   INT UNSIGNED NOT NULL AUTO_INCREMENT,
   username             VARCHAR(60)  NOT NULL,
   password_hash        VARCHAR(255) NOT NULL,
+  -- super_admin can also open Settings.
+  role                 ENUM('admin', 'super_admin') NOT NULL DEFAULT 'admin',
   must_change_password TINYINT(1)   NOT NULL DEFAULT 1,
   is_active            TINYINT(1)   NOT NULL DEFAULT 1,
   -- Raised on every password change; sessions opened before that stop working.
@@ -49,6 +51,14 @@ CREATE TABLE faqs (
   PRIMARY KEY (id),
   KEY ix_faq_group_order (group_id, sort_order),
   CONSTRAINT fk_faq_group FOREIGN KEY (group_id) REFERENCES faq_groups (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Settings the Super Admin changes in /admin/settings, such as reCAPTCHA keys.
+CREATE TABLE settings (
+  name       VARCHAR(60)  NOT NULL,
+  value      VARCHAR(255) NOT NULL,
+  updated_at DATETIME     NOT NULL,
+  PRIMARY KEY (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- CodeIgniter's session table (sess_driver = database).

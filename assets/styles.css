@@ -95,6 +95,8 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 .button--ghost { border-color: rgba(255,255,255,.36); color: #fff; background: rgba(255,255,255,.07); }
 .button--ghost:hover { background: rgba(255,255,255,.14); }
 .button--white { background: #fff; color: var(--primary-dark); }
+.button--outline { border-color: var(--primary); background: var(--surface); color: var(--primary); white-space: nowrap; }
+.button--outline:hover { background: var(--surface-2); }
 .button--outline-light { border-color: rgba(255,255,255,.5); color: #fff; }
 .button-reset { border: 0; padding: 0; background: none; cursor: pointer; }
 

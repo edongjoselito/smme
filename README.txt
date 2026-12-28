@@ -8,12 +8,14 @@ FILES
 - application/controllers/Site.php      Public pages, one method each (title, description, footer links)
 - application/controllers/Admin.php     FAQ manager (questions and groups)
 - application/controllers/Auth.php      Admin sign-in, sign-out, and password
+- application/controllers/Settings.php  reCAPTCHA keys (Super Admin only)
 - application/core/MY_Controller.php    Request limit, and the sign-in check every admin page inherits
 - application/config/smme.php           Security limits (login attempts, session length, requests per minute)
 - application/config/routes.php         Page addresses (/about, /smea, /faq, ...)
 - application/views/pages/              Page content
 - application/views/templates/          Shared header, nav, footer, FAQ accordion, and assistance box
-- application/views/admin/              Admin screens (styles in assets/admin.css, scripts in assets/admin.js)
+- application/views/admin/              Admin screens (styles in assets/admin.css, scripts in assets/admin.js,
+                                        Lucide icons in icons.php)
 - database/smme.sql                     Database tables and the starting FAQs
 - assets/styles.css                     Responsive styling
 - assets/script.js                      Navigation, filtering, FAQ accordion, animations, and toast messages
@@ -35,14 +37,25 @@ SETTING UP THE DATABASE ON A NEW SERVER
 3. Copy application/config/database.local.example.php to database.local.php and fill in the login.
    That file is git-ignored; never commit it.
 4. Create the admin account (next section).
+Already have the database? Run the newer files in database/updates/ instead, oldest first.
 
 ADMIN ACCOUNTS
-- Create an admin, or reset a forgotten password, from a terminal in this folder:
+- An Admin manages the FAQs. A Super Admin can also open Settings, where the reCAPTCHA keys are.
+- Create an account, or reset a forgotten password, from a terminal in this folder:
       /Applications/XAMPP/xamppfiles/bin/php index.php tools admin USERNAME
+      /Applications/XAMPP/xamppfiles/bin/php index.php tools superadmin USERNAME
   It prints a one-time password that must be changed at the first sign-in.
 - No terminal on the live host? Create the admin on your computer, then copy its row in the
   admin_users table to the live database with phpMyAdmin.
-- Sign in at /admin. The public pages do not link to it.
+- Everyone signs in from the "Admin login" button in the site menu, or at /admin. The account decides what they can open.
+
+GOOGLE RECAPTCHA
+- Sign in as Super Admin, open Settings, and save the v2 "I'm not a robot" checkbox keys.
+  Then tick the box there once to turn the check on. New keys always need that test.
+- Add the live domain to the key's domain list in Google's reCAPTCHA console.
+- The keys are stored in the settings table, not in the code.
+- Locked out by bad keys? From a terminal in this folder: php index.php tools recaptcha_off
+  Without a terminal, set recaptcha_on to 0 in the settings table with phpMyAdmin.
 
 EDITING FAQS
 - Each group appears on the FAQ page. SMEA, SBM, SIIF, and SGC also feed the FAQ section of their own page,

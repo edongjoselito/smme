@@ -12,6 +12,7 @@ class Auth extends Admin_Controller {
 	{
 		if ($this->admin) redirect('admin');
 
+		$this->load->library('recaptcha');
 		$username = '';
 		$errors   = array();
 
@@ -25,10 +26,28 @@ class Auth extends Admin_Controller {
 
 			// Counted before the password is checked, so a burst of parallel
 			// guesses cannot get extra tries in.
-			$ip_hits   = $this->Rate_limit_model->hit('login|'.$ip, $window);
-			$user_hits = $this->Rate_limit_model->hit($user_key, $window);
+			if ($this->Rate_limit_model->hit('login|'.$ip, $window) > $this->config->item('login_max_per_ip'))
+			{
+				$blocked = TRUE;
+			}
+			// A missed robot check is not a password guess, so it only counts
+			// towards the wider limit above. If Google is down (NULL) the
+			// sign-in goes ahead, still held to these limits.
+			elseif ($this->recaptcha->is_on() && $this->recaptcha->check($this->input->post('g-recaptcha-response')) === FALSE)
+			{
+				$blocked = FALSE;
+				$errors['form'] = 'Please tick “I’m not a robot” and try again.';
+			}
+			else
+			{
+				$blocked = $this->Rate_limit_model->hit($user_key, $window) > $this->config->item('login_max_per_user');
+			}
 
-			if ($ip_hits > $this->config->item('login_max_per_ip') OR $user_hits > $this->config->item('login_max_per_user'))
+			if ($errors)
+			{
+				$this->output->set_status_header(400);
+			}
+			elseif ($blocked)
 			{
 				$this->output->set_status_header(429);
 				$errors['form'] = 'Too many sign-in attempts. Please wait 15 minutes and try again.';
@@ -50,7 +69,12 @@ class Auth extends Admin_Controller {
 			}
 		}
 
-		$this->render('login', array('title' => 'Sign in', 'username' => $username, 'errors' => $errors));
+		$this->render('login', array(
+			'title'     => 'Sign in',
+			'username'  => $username,
+			'recaptcha' => $this->recaptcha,
+			'errors'    => $errors,
+		));
 	}
 
 	public function logout()

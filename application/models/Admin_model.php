@@ -53,11 +53,12 @@ class Admin_model extends CI_Model {
 			->update('admin_users');
 	}
 
-	public function create($username, $password)
+	public function create($username, $password, $role)
 	{
 		return $this->db->insert('admin_users', array(
 			'username'      => $username,
 			'password_hash' => password_hash($password, PASSWORD_BCRYPT, self::HASH_OPTIONS),
+			'role'          => $role,
 			'created_at'    => date('Y-m-d H:i:s'),
 		));
 	}
