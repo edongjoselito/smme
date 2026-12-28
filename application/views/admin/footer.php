@@ -3,7 +3,7 @@
       </div>
     </main>
   </div>
-  <dialog class="modal" id="form-modal" aria-labelledby="form-title" data-signed-out="<?= site_url('admin/login') ?>">
+  <dialog class="modal" id="form-modal" aria-labelledby="form-title">
     <div class="modal__panel" tabindex="-1">
       <button class="modal__close" type="button" data-close aria-label="Close" title="Close"><?= icon('x') ?></button>
       <div class="modal__form" id="form-modal-body"></div>

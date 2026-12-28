@@ -1,15 +1,14 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-// Shown inside a modal on the FAQs page, or as a page of its own without scripts.
+// Shown inside a modal on a group's page, or as a page of its own without scripts.
 $error = function ($field) use ($errors) { return isset($errors[$field]) ? $errors[$field] : ''; };
 $action = $faq->id ? 'admin/faqs/'.$faq->id.'/edit' : 'admin/faqs/new';
-$back   = $faq->id ? '#faq-'.$faq->id : ($faq->group_id ? '#group-'.(int) $faq->group_id : '');
 $tools  = array('bold' => 'Bold', 'italic' => 'Italic', 'link' => 'Link', 'list' => 'List');
 ?>
     <div class="editform">
       <div class="head"><h1 id="form-title"><?= html_escape($title) ?></h1></div>
       <?= form_open($action, array('class' => 'form', 'data-guard' => '')) ?>
         <div class="editform__fields">
-          <div class="pair">
+          <div class="pair<?= $faq->id ? '' : ' pair--three' ?>">
             <div class="field<?= $error('group_id') ? ' field--error' : '' ?>">
               <label for="group_id">Group</label>
               <select id="group_id" name="group_id" required<?= $error('group_id') ? ' aria-invalid="true" aria-describedby="group-help"' : '' ?>>
@@ -22,6 +21,7 @@ $tools  = array('bold' => 'Bold', 'italic' => 'Italic', 'link' => 'Link', 'list'
               <p class="help" id="group-help"><?= html_escape($error('group_id')) ?></p>
 <?php endif; ?>
             </div>
+<?php if ( ! $faq->id) $this->load->view('admin/position_field'); ?>
             <div class="field">
               <span class="field__label" aria-hidden="true">Visibility</span>
               <label class="toggle">
@@ -54,7 +54,7 @@ $tools  = array('bold' => 'Bold', 'italic' => 'Italic', 'link' => 'Link', 'list'
         </div>
 
         <div class="actions">
-          <a class="btn" data-close href="<?= site_url('admin').$back ?>">Cancel</a>
+          <a class="btn" data-close href="<?= site_url($back) ?>">Cancel</a>
           <button class="btn btn--primary" type="submit"><?= $faq->id ? 'Save question' : 'Add question' ?></button>
         </div>
       <?= form_close() ?>

@@ -2,7 +2,7 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Admin sign-in, sign-out and password.
+ * Admin sign-in, sign-out, profile and password.
  */
 class Auth extends Admin_Controller {
 
@@ -22,18 +22,19 @@ class Auth extends Admin_Controller {
 			$password = $this->text('password', FALSE);
 			$ip       = $this->input->ip_address();
 			$window   = $this->config->item('login_window');
-			$user_key = 'login|'.$ip.'|'.strtolower($username);
+			$network  = $this->Rate_limit_model->network($ip);
+			$user_key = 'login|'.$network.'|'.strtolower($username);
 
 			// Counted before the password is checked, so a burst of parallel
 			// guesses cannot get extra tries in.
-			if ($this->Rate_limit_model->hit('login|'.$ip, $window) > $this->config->item('login_max_per_ip'))
+			if ($this->Rate_limit_model->hit('login|'.$network, $window) > $this->config->item('login_max_per_ip'))
 			{
 				$blocked = TRUE;
 			}
 			// A missed robot check is not a password guess, so it only counts
 			// towards the wider limit above. If Google is down (NULL) the
 			// sign-in goes ahead, still held to these limits.
-			elseif ($this->recaptcha->is_on() && $this->recaptcha->check($this->input->post('g-recaptcha-response')) === FALSE)
+			elseif ($this->recaptcha->is_required() && $this->recaptcha->check($this->input->post('g-recaptcha-response')) === FALSE)
 			{
 				$blocked = FALSE;
 				$errors['form'] = 'Please tick “I’m not a robot” and try again.';
@@ -60,6 +61,11 @@ class Auth extends Admin_Controller {
 				$this->start_session($admin);
 				$this->session->set_userdata('previous_login', array($admin->last_login_at, $admin->last_login_ip));
 				$this->Admin_model->record_login($admin->id, $ip);
+				// A short password, such as one used while developing, is not kept on the live site.
+				if (ENVIRONMENT === 'production' && mb_strlen($password) < $this->config->item('password_min_length'))
+				{
+					$this->Admin_model->require_new_password($admin->id);
+				}
 				redirect('admin');
 			}
 			else
@@ -130,10 +136,54 @@ class Auth extends Admin_Controller {
 
 		$this->render('account', array(
 			'title'          => 'Account',
+			'section'        => 'account',
 			'errors'         => $errors,
 			'min_length'     => $this->config->item('password_min_length'),
 			'previous_login' => $this->session->userdata('previous_login'),
 		));
+	}
+
+	/** Save the name and photo shown in the top bar. */
+	public function profile()
+	{
+		$this->require_post();
+		$name  = $this->text('full_name');
+		$file  = isset($_FILES['photo']) && is_string($_FILES['photo']['tmp_name']) ? $_FILES['photo'] : NULL;
+		$photo = $this->text('remove_photo') === '1' ? '' : NULL;
+		$error = '';
+
+		if (mb_strlen($name) > 80)
+		{
+			$error = 'Keep your name within 80 characters.';
+		}
+		elseif ($photo === NULL && $file && $file['error'] !== UPLOAD_ERR_NO_FILE)
+		{
+			$this->load->helper('photo');
+			$photo = is_uploaded_file($file['tmp_name']) ? square_photo($file['tmp_name']) : NULL;
+			if ($photo === NULL) $error = 'That photo could not be used. Choose a JPG or PNG photo.';
+		}
+
+		if ($error === '')
+		{
+			$this->Admin_model->save_profile($this->admin->id, $name, $photo);
+			$this->session->set_flashdata('notice', 'Profile saved.');
+		}
+		else
+		{
+			$this->session->set_flashdata('error', $error);
+		}
+		redirect('admin/account');
+	}
+
+	/** The signed-in admin's own photo. Its address changes with every new photo. */
+	public function photo()
+	{
+		$photo = $this->Admin_model->photo($this->admin->id);
+		if ($photo === NULL) show_404();
+
+		$this->output->set_content_type('image/jpeg')
+			->set_header('Cache-Control: private, max-age=31536000, immutable')
+			->set_output($photo);
 	}
 
 	/** A POST field as a string; arrays and missing fields become ''. */

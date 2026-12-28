@@ -1,5 +1,5 @@
 -- For a database that was set up before 28 December 2026. Run once.
--- New installs do not need this; database/smme.sql already includes it.
+-- Only for a host where the site may not add tables itself; see README.txt.
 
 ALTER TABLE admin_users
   ADD COLUMN role ENUM('admin', 'super_admin') NOT NULL DEFAULT 'admin' AFTER password_hash;

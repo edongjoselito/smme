@@ -48,6 +48,6 @@
     <span></span>
   </div>
 
-  <script src="<?= base_url('assets/script.js') ?>?v=4"></script>
+  <script src="<?= base_url('assets/script.js') ?>?v=5"></script>
 </body>
 </html>

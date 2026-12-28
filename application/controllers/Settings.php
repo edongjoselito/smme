@@ -39,6 +39,7 @@ class Settings extends Admin_Controller {
 
 		$this->render('settings', array(
 			'title'     => 'Settings',
+			'section'   => 'settings',
 			'site_key'  => $site_key,
 			'recaptcha' => $this->recaptcha,
 			'errors'    => $this->form_validation->error_array(),

@@ -55,9 +55,13 @@
  */
 	// Secure default: production unless CI_ENV says otherwise, with an
 	// automatic development exception for localhost so XAMPP devs still
-	// see errors. Deployed visitors can never trigger development mode.
+	// see errors. Deployed visitors can never trigger development mode, not
+	// even where a proxy on the same server makes every visitor look local.
 	define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV']
-		: (isset($_SERVER['REMOTE_ADDR']) && in_array($_SERVER['REMOTE_ADDR'], array('127.0.0.1', '::1'), TRUE)
+		: (isset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_HOST'])
+			&& in_array($_SERVER['REMOTE_ADDR'], array('127.0.0.1', '::1'), TRUE)
+			&& preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/iD', $_SERVER['HTTP_HOST'])
+			&& ! isset($_SERVER['HTTP_X_FORWARDED_FOR']) && ! isset($_SERVER['HTTP_FORWARDED']) && ! isset($_SERVER['HTTP_X_REAL_IP'])
 			? 'development' : 'production'));
 
 /*

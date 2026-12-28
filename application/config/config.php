@@ -452,6 +452,14 @@ $config['csrf_expire'] = 7200;
 $config['csrf_regenerate'] = FALSE;
 $config['csrf_exclude_uris'] = array();
 
+// On HTTPS, browsers accept a "__Host-" cookie only from this exact site, so
+// another site on the same domain cannot plant a session or a CSRF token here.
+if ($config['cookie_secure'])
+{
+	$config['sess_cookie_name'] = '__Host-'.$config['sess_cookie_name'];
+	$config['csrf_cookie_name'] = '__Host-'.$config['csrf_cookie_name'];
+}
+
 /*
 |--------------------------------------------------------------------------
 | Output Compression

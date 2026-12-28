@@ -33,7 +33,19 @@ $programsActive = in_array($active, ['smea', 'sbm', 'siif', 'sgc'], true);
           </div>
         </div>
         <a href="<?= site_url('resources') ?>"<?= $active === 'resources' ? ' class="is-active"' : '' ?>>Resources</a>
+<?php if ($topics): ?>
+        <div class="nav-dropdown">
+          <button class="nav-dropdown__toggle<?= $active === 'faq' ? ' is-active' : '' ?>" type="button" aria-expanded="false" aria-haspopup="true" aria-controls="faq-menu">FAQ <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="nav-dropdown__menu nav-dropdown__menu--list" id="faq-menu">
+<?php foreach ($topics as $item): $here = $topic && $topic->id === $item->id; ?>
+            <a href="<?= site_url('faq/'.$item->slug) ?>"<?= $here ? ' class="is-active" aria-current="page"' : '' ?>><?= html_escape($item->name) ?></a>
+<?php endforeach; ?>
+            <a href="<?= site_url('faq') ?>"<?= $active === 'faq' && ! $topic ? ' class="is-active" aria-current="page"' : '' ?>>All topics</a>
+          </div>
+        </div>
+<?php else: ?>
         <a href="<?= site_url('faq') ?>"<?= $active === 'faq' ? ' class="is-active"' : '' ?>>FAQ</a>
+<?php endif; ?>
         <a class="button button--small button--outline" href="<?= site_url('admin') ?>" rel="nofollow">Admin login</a>
         <a class="button button--small button--primary" href="https://depedmis.com" target="_blank" rel="noopener noreferrer">Login to MIS</a>
       </nav>

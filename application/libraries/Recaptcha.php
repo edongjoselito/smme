@@ -47,6 +47,23 @@ class Recaptcha {
 		return $this->has_keys() && $this->values['recaptcha_on'] === '1';
 	}
 
+	/** Whether sign-in has to ask for the check. */
+	public function is_required()
+	{
+		return $this->is_on() && ! $this->is_local();
+	}
+
+	/**
+	 * TRUE while developing: the site is opened as localhost, from the computer
+	 * it runs on. The address alone is not enough, since a visitor can fake it.
+	 */
+	public function is_local()
+	{
+		return ENVIRONMENT !== 'production'
+			&& isset($_SERVER['REMOTE_ADDR']) && in_array($_SERVER['REMOTE_ADDR'], array('127.0.0.1', '::1'), TRUE)
+			&& in_array(parse_url(base_url(), PHP_URL_HOST), array('localhost', '127.0.0.1'), TRUE);
+	}
+
 	/** Save the keys. An empty secret keeps the current one. */
 	public function save_keys($site_key, $secret_key)
 	{
@@ -68,7 +85,7 @@ class Recaptcha {
 	 */
 	public function check($answer)
 	{
-		if ( ! is_string($answer) OR $answer === '' OR strlen($answer) > 8192) return FALSE;
+		if ( ! is_string($answer) OR ! preg_match('/^[\w-]{1,8192}$/D', $answer)) return FALSE;
 
 		$request = curl_init(self::VERIFY_URL);
 		curl_setopt_array($request, array(

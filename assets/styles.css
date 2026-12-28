@@ -78,6 +78,8 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
 .nav-dropdown__menu a:hover { background: var(--surface-2); }
 .nav-dropdown__menu a.is-active { background: var(--surface-2); }
 .nav-dropdown__menu a.is-active .nav-menu__text strong { color: var(--primary); }
+.nav-dropdown__menu--list { min-width: 230px; }
+.nav-dropdown__menu--list a:last-child { color: var(--primary); }
 .nav-menu__chip { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; font: 800 .68rem/1 "Manrope", sans-serif; letter-spacing: .03em; }
 .nav-menu__chip--smea { color: #0f766e; background: #e5f5f1; }
 .nav-menu__chip--sbm { color: #b45309; background: #fff4df; }
@@ -284,7 +286,17 @@ a:hover > .text-link svg, .text-link:hover svg { transform: translateX(3px); }
 .faq { background: #eef3fa; }
 .faq-jump { padding: 30px 0 0; }
 .faq-jump .filter-pill { display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-.faq-jump .filter-pill:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
+.faq-jump .filter-pill:hover, .faq-jump .filter-pill.is-active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.faq-topic { padding-top: 56px; }
+.topic-list { display: grid; align-content: start; gap: 11px; }
+.topic-card { padding: 22px 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 17px; transition: border-color .2s ease, box-shadow .2s ease; }
+.topic-card:hover { border-color: #9dd8d0; box-shadow: var(--shadow-sm); }
+.topic-card__text { min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.topic-card strong { font: 800 1.05rem/1.4 "Manrope", sans-serif; }
+.topic-card__text > span { color: var(--muted); font-size: .9rem; }
+.topic-card small { margin-top: 4px; color: var(--primary); font-size: .82rem; font-weight: 700; }
+.topic-card > svg { flex: none; color: var(--primary); transition: transform .2s ease; }
+.topic-card:hover > svg { transform: translateX(3px); }
 .faq__layout { display: grid; grid-template-columns: .78fr 1.22fr; gap: 80px; }
 .faq-contact { display: flex; gap: 14px; margin-top: 33px; padding: 20px; border-radius: 17px; background: var(--surface); border: 1px solid var(--line); }
 .faq-contact__icon { flex: 0 0 43px; height: 43px; display: grid; place-items: center; color: #fff; background: var(--primary); border-radius: 13px; }
@@ -349,6 +361,8 @@ a:hover > .text-link svg, .text-link:hover svg { transform: translateX(3px); }
   .top-alert a { margin-left: 0; }
   .nav-toggle { display: block; }
   .primary-nav { position: fixed; top: 118px; left: 16px; right: 16px; padding: 18px; display: grid; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transform: translateY(-12px); transition: .22s ease; }
+  /* It hangs from the header, which starts 40px down until the page is scrolled. */
+  .primary-nav { max-height: calc(100vh - 174px); max-height: calc(100dvh - 174px); overflow-y: auto; overscroll-behavior: contain; }
   .primary-nav.is-open { opacity: 1; pointer-events: auto; transform: none; }
   .primary-nav > a:not(.button) { display: block; padding: 11px 12px; border-radius: 10px; }
   .primary-nav > a:not(.button)::after { display: none; }

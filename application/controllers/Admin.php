@@ -6,6 +6,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Admin extends Admin_Controller {
 
+	protected $overseer_methods = array('index', 'group', 'search');
+
 	public function __construct()
 	{
 		parent::__construct();
@@ -14,11 +16,45 @@ class Admin extends Admin_Controller {
 		$this->load->model('Faq_model');
 	}
 
+	/** Every group has its own page; this opens the first one. */
 	public function index()
 	{
-		$this->render('faqs', array(
-			'title'  => 'FAQs',
-			'groups' => $this->Faq_model->grouped(FALSE),
+		$groups = $this->Faq_model->groups();
+		if ( ! $groups)
+		{
+			$this->render('no_groups', array('title' => 'FAQs'));
+			return;
+		}
+
+		// Carry a waiting message over to the next page.
+		$this->session->keep_flashdata('notice');
+		$this->session->keep_flashdata('error');
+		redirect($this->group_path($groups[0]->id));
+	}
+
+	public function group($id)
+	{
+		$group = $this->group_or_404($id);
+
+		$this->render('group', array(
+			'title'      => $group->name.' FAQs',
+			'open_group' => $group->id,
+			'query'      => '',
+			'group'      => $group,
+			'faqs'       => $this->Faq_model->questions($group->id, FALSE),
+		));
+	}
+
+	/** Search the questions and answers of every group. */
+	public function search()
+	{
+		$query = $this->input->get('q');
+		$query = is_string($query) ? mb_substr(trim($query), 0, 100) : '';
+
+		$this->render('search', array(
+			'title'  => 'Search',
+			'query'  => $query,
+			'groups' => $query === '' ? array() : $this->Faq_model->search($query),
 		));
 	}
 
@@ -30,6 +66,8 @@ class Admin extends Admin_Controller {
 			'id' => NULL, 'group_id' => (int) $this->input->get('group'), 'question' => '', 'answer' => '', 'is_published' => 1,
 		);
 		$groups = $this->Faq_model->groups();
+		$back   = $faq->group_id ? $this->group_path($faq->group_id, $id) : 'admin';
+		$place  = $this->chosen_place();
 
 		if ($this->input->method() === 'post')
 		{
@@ -56,23 +94,36 @@ class Admin extends Admin_Controller {
 					'answer'       => $faq->answer,
 					'is_published' => $faq->is_published,
 				), $id);
-				$this->done($id ? 'Question saved.' : 'Question added.', '#faq-'.$saved);
+				if ( ! $id && $place !== '') $this->Faq_model->move($this->Faq_model->find($saved), $place);
+				$this->done($id ? 'Question saved.' : 'Question added.', $this->group_path($faq->group_id, $saved));
 			}
 		}
 
 		$this->render('faq_form', array(
-			'title'  => $id ? 'Edit question' : 'Add a question',
-			'faq'    => $faq,
-			'groups' => $groups,
-			'errors' => $this->form_validation->error_array(),
+			'title'      => $id ? 'Edit question' : 'Add a question',
+			'open_group' => $faq->group_id,
+			'faq'        => $faq,
+			'groups'     => $groups,
+			'others'     => $id ? array() : array_column($this->Faq_model->questions($faq->group_id, FALSE), 'question'),
+			'position'   => $place,
+			'back'       => $back,
+			'errors'     => $this->form_validation->error_array(),
 		));
 	}
 
+	/** Move one step or to a number. The list's script calls this in the background. */
 	public function faq_move($id)
 	{
 		$this->require_post();
-		$this->Faq_model->move($this->faq_or_404($id), $this->input->post('direction'));
-		redirect('admin#faq-'.(int) $id);
+		$faq = $this->faq_or_404($id);
+		$this->Faq_model->move($faq, $this->move_target());
+
+		if ($this->input->is_ajax_request())
+		{
+			$this->output->set_status_header(204);
+			return;
+		}
+		redirect($this->group_path($faq->group_id, $faq->id));
 	}
 
 	public function faq_publish($id)
@@ -80,7 +131,7 @@ class Admin extends Admin_Controller {
 		$this->require_post();
 		$faq = $this->faq_or_404($id);
 		$this->Faq_model->set_published($faq->id, ! $faq->is_published);
-		$this->done($faq->is_published ? 'Question hidden from the site.' : 'Question is now on the site.', '#faq-'.$faq->id);
+		$this->done($faq->is_published ? 'Question hidden from the site.' : 'Question is now on the site.', $this->group_path($faq->group_id, $faq->id));
 	}
 
 	public function faq_delete($id)
@@ -88,7 +139,7 @@ class Admin extends Admin_Controller {
 		$this->require_post();
 		$faq = $this->faq_or_404($id);
 		$this->Faq_model->delete($faq->id);
-		$this->done('Deleted “'.$faq->question.'”.', '#group-'.$faq->group_id);
+		$this->done('Deleted “'.$faq->question.'”.', $this->group_path($faq->group_id));
 	}
 
 	/* --------------------------------- groups --------------------------------- */
@@ -98,6 +149,7 @@ class Admin extends Admin_Controller {
 		$group = $id ? $this->group_or_404($id) : (object) array(
 			'id' => NULL, 'name' => '', 'heading' => '', 'description' => '', 'page' => NULL,
 		);
+		$place = $this->chosen_place();
 
 		if ($this->input->method() === 'post')
 		{
@@ -122,23 +174,28 @@ class Admin extends Admin_Controller {
 					'heading'     => $group->heading,
 					'description' => $group->description,
 				), $id);
-				$this->done($id ? 'Group saved.' : 'Group added. It appears on the site once it has a visible question.', '#group-'.$saved);
+				if ( ! $id && $place !== '') $this->Faq_model->move_group($saved, $place);
+				$this->done($id ? 'Group saved.' : 'Group added. It appears on the site once it has a visible question.', $this->group_path($saved));
 			}
 		}
 
 		$this->render('group_form', array(
-			'title'     => $id ? 'Edit group' : 'Add a group',
-			'group'     => $group,
-			'questions' => $id ? $this->Faq_model->count_in_group($id) : 0,
-			'errors'    => $this->form_validation->error_array(),
+			'title'      => $id ? 'Edit group' : 'Add a group',
+			'open_group' => $id,
+			'group'      => $group,
+			'questions'  => $id ? $this->Faq_model->count_in_group($id) : 0,
+			'others'     => $id ? array() : array_column($this->Faq_model->groups(), 'name'),
+			'position'   => $place,
+			'back'       => $id ? $this->group_path($id) : 'admin',
+			'errors'     => $this->form_validation->error_array(),
 		));
 	}
 
 	public function group_move($id)
 	{
 		$this->require_post();
-		$this->Faq_model->move_group($this->group_or_404($id)->id, $this->input->post('direction'));
-		redirect('admin#group-'.(int) $id);
+		$this->Faq_model->move_group($this->group_or_404($id)->id, $this->move_target());
+		redirect($this->group_path($id));
 	}
 
 	public function group_delete($id)
@@ -158,10 +215,34 @@ class Admin extends Admin_Controller {
 
 	/* --------------------------------- helpers -------------------------------- */
 
-	private function done($message, $anchor = '')
+	private function done($message, $path = 'admin')
 	{
 		$this->session->set_flashdata('notice', $message);
-		redirect('admin'.$anchor);
+		redirect($path);
+	}
+
+	/** Address of a group's page, optionally opened at one of its questions. */
+	private function group_path($id, $faq_id = NULL)
+	{
+		return 'admin/groups/'.(int) $id.($faq_id ? '#faq-'.(int) $faq_id : '');
+	}
+
+	/** The number chosen for something new, or '' to put it last. */
+	private function chosen_place()
+	{
+		$place = $this->input->post('position');
+		return is_string($place) && preg_match('/^[1-9]\d{0,5}$/D', $place) ? $place : '';
+	}
+
+	/** Where to move something: 'up', 'down' or a number counted from 1. */
+	private function move_target()
+	{
+		$to = $this->input->post('to');
+		if ( ! is_string($to) OR ! preg_match('/^(up|down|[1-9]\d{0,5})$/D', $to))
+		{
+			show_error('Enter a number that is in the list.', 400, 'Nothing was moved');
+		}
+		return $to;
 	}
 
 	private function faq_or_404($id)

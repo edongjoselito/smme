@@ -23,7 +23,7 @@ class Tools extends MY_Controller {
 		$this->account($username, 'admin', 'admin');
 	}
 
-	/** The same for a Super Admin, who can also open Settings. */
+	/** The same for a Super Admin, who looks over the FAQs and runs Settings. */
 	public function superadmin($username = '')
 	{
 		$this->account($username, 'super_admin', 'superadmin');

@@ -9,7 +9,7 @@ $host = parse_url(base_url(), PHP_URL_HOST);
       <div class="block__text">
         <h2>“I’m not a robot” check <span class="tag<?= $recaptcha->is_on() ? ' tag--on' : '' ?>"><?= $recaptcha->is_on() ? 'On' : 'Off' ?></span></h2>
 <?php if ($recaptcha->is_on()): ?>
-        <p>Every sign-in asks for the Google reCAPTCHA check.</p>
+        <p>Every sign-in asks for the Google reCAPTCHA check<?= $recaptcha->is_local() ? ', except here: it is skipped on localhost while you develop' : '' ?>.</p>
       </div>
       <?= form_open('admin/settings/recaptcha-off', array('class' => 'form')) ?>
         <div class="actions"><button class="btn" type="submit">Turn off</button></div>

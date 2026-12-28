@@ -12,11 +12,15 @@ class Site extends MY_Controller {
 
 	const SITE_NAME = 'SDO Davao Oriental SMME Portal';
 
+	/** FAQ groups with visible questions, for the FAQ menu and pages. */
+	private $topics;
+
 	public function __construct()
 	{
 		parent::__construct();
 		$this->load->helper('faq');
 		$this->load->model('Faq_model');
+		$this->topics = $this->Faq_model->menu(TRUE);
 	}
 
 	/**
@@ -31,6 +35,8 @@ class Site extends MY_Controller {
 
 		$data += array(
 			'active'      => $view,
+			'topics'      => $this->topics,
+			'topic'       => NULL,
 			'footer_refs' => array(
 				array('https://www.deped.gov.ph/wp-content/uploads/2022/06/DO_s2022_029-corrected-copy.pdf', 'Basic Education M&E Framework'),
 				array('https://www.deped.gov.ph/wp-content/uploads/2015/09/DO_s2015_44_0.pdf', 'SIP and School Report Card'),
@@ -121,12 +127,31 @@ class Site extends MY_Controller {
 		));
 	}
 
-	public function faq()
+	/** The list of FAQ topics, or one topic's own page. */
+	public function faq($slug = NULL)
 	{
-		$this->render('faq', array(
-			'title'       => 'FAQ & Inquiries',
-			'description' => 'All frequently asked questions for SDO Davao Oriental SMME programs—general SMME inquiries plus SMEA, SBM, SIIF, and SGC.',
-			'groups'      => $this->Faq_model->grouped(TRUE),
+		if ($slug === NULL)
+		{
+			$this->render('faq', array(
+				'title'       => 'FAQ & Inquiries',
+				'description' => 'All frequently asked questions for SDO Davao Oriental SMME programs—general SMME inquiries plus SMEA, SBM, SIIF, and SGC.',
+			));
+			return;
+		}
+
+		// Without the database there is no telling which topics exist.
+		if ( ! $this->db->conn_id) redirect('faq');
+
+		$found = array_search($slug, array_column($this->topics, 'slug'), TRUE);
+		if ($found === FALSE) show_404();
+		$topic = $this->topics[$found];
+
+		$this->render('faq_topic', array(
+			'title'       => $topic->name.' FAQ',
+			'description' => $topic->description !== '' ? $topic->description : 'Frequently asked questions: '.$topic->heading,
+			'active'      => 'faq',
+			'topic'       => $topic,
+			'faqs'        => $this->Faq_model->questions($topic->id, TRUE),
 		));
 	}
 

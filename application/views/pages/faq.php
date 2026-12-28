@@ -14,7 +14,7 @@
           General SMME guidance plus the most common questions on SMEA, SBM, SIIF, and SGC—submission schedules, evidence requirements, participants, and where results go.
         </p>
         <div class="hero__actions">
-          <a class="button button--primary" href="#<?= $groups ? $groups[0]->slug.'-faq' : 'faq-unavailable' ?>">
+          <a class="button button--primary" href="#<?= $topics ? 'topics' : 'faq-unavailable' ?>">
             Browse the FAQ
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
           </a>
@@ -26,33 +26,33 @@
       </div>
     </section>
 
-<?php if ($groups): ?>
-    <section class="section--compact faq-jump" aria-label="FAQ topics">
-      <div class="container filter-pills">
-<?php foreach ($groups as $group): ?>
-        <a class="filter-pill" href="#<?= $group->slug ?>-faq"><?= html_escape($group->name) ?></a>
-<?php endforeach; ?>
-      </div>
-    </section>
-
-<?php foreach ($groups as $n => $group): ?>
-    <section class="section<?= $n % 2 === 0 ? ' faq' : '' ?>" id="<?= $group->slug ?>-faq">
+<?php if ($topics): ?>
+    <section class="section faq" id="topics">
       <div class="container faq__layout">
         <div class="section-heading section-heading--left reveal">
-          <span class="eyebrow"><span></span> <?= html_escape($group->name) ?></span>
-          <h2><?= html_escape($group->heading) ?></h2>
-          <p><?= html_escape($group->description) ?></p>
-<?php if ($n === 0) $this->load->view('templates/assist'); ?>
-<?php if ($group->page): ?>
-          <a href="<?= site_url($group->page) ?>" class="text-link">Open the <?= html_escape($group->name) ?> page <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></a>
-<?php endif; ?>
+          <span class="eyebrow"><span></span> FAQ topics</span>
+          <h2>Choose a program.</h2>
+          <p>Each program has its own page of questions and answers.</p>
+<?php $this->load->view('templates/assist'); ?>
         </div>
 
-<?php $this->load->view('templates/faq_accordion', array('faqs' => $group->faqs)); ?>
+        <div class="topic-list reveal reveal--delay">
+<?php foreach ($topics as $item): ?>
+          <a class="topic-card" id="<?= $item->slug ?>-faq" href="<?= site_url('faq/'.$item->slug) ?>">
+            <span class="topic-card__text">
+              <strong><?= html_escape($item->name) ?></strong>
+<?php if ($item->description !== ''): ?>
+              <span><?= html_escape($item->description) ?></span>
+<?php endif; ?>
+              <small><?= (int) $item->questions === 1 ? '1 question' : $item->questions.' questions' ?></small>
+            </span>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+<?php endforeach; ?>
+        </div>
       </div>
     </section>
 
-<?php endforeach; ?>
 <?php else: ?>
     <section class="section faq" id="faq-unavailable">
       <div class="container">

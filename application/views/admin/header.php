@@ -1,6 +1,4 @@
-<?php defined('BASEPATH') OR exit('No direct script access allowed');
-$current = in_array($title, array('Account', 'Settings'), TRUE) ? $title : 'FAQs';
-?>
+<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,41 +8,54 @@ $current = in_array($title, array('Account', 'Settings'), TRUE) ? $title : 'FAQs
   <meta name="theme-color" content="#123b4a" />
   <title><?= html_escape($title) ?> — SMME Admin</title>
   <link rel="preload" href="<?= base_url('assets/fonts/sora/sora-latin.woff2') ?>" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="<?= base_url('assets/admin.css') ?>?v=6" />
-  <script src="<?= base_url('assets/admin.js') ?>?v=5" defer blocking="render"></script>
+  <link rel="stylesheet" href="<?= base_url('assets/sileo.css') ?>?v=1" />
+  <link rel="stylesheet" href="<?= base_url('assets/admin.css') ?>?v=9" />
+  <script src="<?= base_url('assets/admin.js') ?>?v=8" defer blocking="render"></script>
 </head>
-<body>
+<body data-notices="<?= base_url('assets/sileo.min.js') ?>?v=1">
 <?php $this->load->view('admin/icons'); ?>
 <?php if ($admin): ?>
   <a class="skip-link" href="#main">Skip to main content</a>
-  <div class="shell">
+  <div class="shell" data-signed-out="<?= site_url('admin/login') ?>">
     <header class="top">
       <a class="brand" href="<?= site_url('admin') ?>">
         <img src="<?= base_url('assets/smme-logo.svg') ?>" alt="" width="40" height="40" />
         <span><strong>SMME Admin</strong><small>SDO Davao Oriental</small></span>
       </a>
-<?php if ($title === 'FAQs'): ?>
-      <label class="search">
-        <span class="sr-only">Search questions and answers</span>
+<?php if ($query !== NULL): ?>
+      <form class="search" action="<?= site_url('admin/search') ?>" method="get" role="search">
+        <label class="sr-only" for="faq-search">Search the questions and answers of every group</label>
         <?= icon('search') ?>
-        <input type="search" id="faq-search" placeholder="Search questions and answers" autocomplete="off" />
-      </label>
+        <input type="search" id="faq-search" name="q" value="<?= html_escape($query) ?>" maxlength="100" placeholder="Search all questions and answers" autocomplete="off" />
+      </form>
 <?php endif; ?>
-      <p class="who"><strong><?= html_escape($admin->username) ?></strong><small><?= $admin->role === 'super_admin' ? 'Super Admin' : 'Admin' ?></small></p>
+      <a class="who" href="<?= site_url('admin/account') ?>" title="Your profile">
+        <span class="who__text"><strong><?= html_escape((string) $admin->full_name !== '' ? $admin->full_name : $admin->username) ?></strong><small><?= $admin->role === 'super_admin' ? 'Super Admin' : 'Admin' ?></small></span>
+        <?= avatar($admin) ?>
+
+      </a>
     </header>
 
     <nav class="side" aria-label="Admin">
-      <a class="side__item" href="<?= site_url('admin') ?>"<?= $current === 'FAQs' ? ' aria-current="page"' : '' ?>>
+      <a class="side__item<?= $section === 'faqs' ? ' side__item--here' : '' ?>" href="<?= site_url('admin') ?>">
         <?= icon('message-circle-question-mark') ?>
         FAQs
       </a>
+      <div class="submenu" role="group" aria-label="FAQ groups">
+<?php foreach ($menu as $item): ?>
+        <a class="side__item side__item--sub" href="<?= site_url('admin/groups/'.$item->id) ?>" title="<?= html_escape($item->name) ?>"<?= (int) $item->id === (int) $open_group ? ' aria-current="page"' : '' ?>><span class="submenu__name"><?= html_escape($item->name) ?></span> <span class="count"><?= $item->questions ?><span class="sr-only"> questions</span></span></a>
+<?php endforeach; ?>
+<?php if ($can_edit): ?>
+        <a class="side__item side__item--sub" data-modal href="<?= site_url('admin/groups/new') ?>"><?= icon('plus') ?>Add group</a>
+<?php endif; ?>
+      </div>
 <?php if ($admin->role === 'super_admin'): ?>
-      <a class="side__item" href="<?= site_url('admin/settings') ?>"<?= $current === 'Settings' ? ' aria-current="page"' : '' ?>>
+      <a class="side__item" href="<?= site_url('admin/settings') ?>"<?= $section === 'settings' ? ' aria-current="page"' : '' ?>>
         <?= icon('settings-2') ?>
         Settings
       </a>
 <?php endif; ?>
-      <a class="side__item" href="<?= site_url('admin/account') ?>"<?= $current === 'Account' ? ' aria-current="page"' : '' ?>>
+      <a class="side__item" href="<?= site_url('admin/account') ?>"<?= $section === 'account' ? ' aria-current="page"' : '' ?>>
         <?= icon('circle-user-round') ?>
         Account
       </a>
@@ -52,7 +63,7 @@ $current = in_array($title, array('Account', 'Settings'), TRUE) ? $title : 'FAQs
         <?= icon('external-link') ?>
         View site
       </a>
-      <?= form_open('admin/logout') ?>
+      <?= form_open('admin/logout', array('data-confirm' => 'Sign out?', 'data-confirm-note' => 'You will need your password to open the admin again.', 'data-confirm-yes' => 'Sign out', 'data-confirm-icon' => 'log-out')) ?>
         <button class="side__item" type="submit">
           <?= icon('log-out') ?>
           Sign out
@@ -73,9 +84,10 @@ $current = in_array($title, array('Account', 'Settings'), TRUE) ? $title : 'FAQs
     <main id="main" class="gate__panel">
       <div class="gate__form">
 <?php endif; ?>
+<?php /* assets/admin.js turns every data-notice into a notice at the top. */ ?>
 <?php if ($notice): ?>
-    <p class="message message--ok" role="status"><?= icon('circle-check') ?><span><?= html_escape($notice) ?></span></p>
+    <p class="message message--ok" role="status" data-notice="success"><?= icon('circle-check') ?><span><?= html_escape($notice) ?></span></p>
 <?php endif; ?>
 <?php if ($alert): ?>
-    <p class="message message--error" role="alert"><?= icon('circle-alert') ?><span><?= html_escape($alert) ?></span></p>
+    <p class="message message--error" role="alert" data-notice="error"><?= icon('circle-alert') ?><span><?= html_escape($alert) ?></span></p>
 <?php endif; ?>

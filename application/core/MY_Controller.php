@@ -2,19 +2,31 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Base for every controller: connects the database and slows down floods.
+ * Base for every controller: connects the database, brings its tables up to
+ * date, and slows down floods.
  * Security headers for all responses are set in the root .htaccess.
  */
 class MY_Controller extends CI_Controller {
+
+	/** @var bool FALSE when the tables could not be brought up to date */
+	protected $schema_ready = FALSE;
 
 	public function __construct()
 	{
 		parent::__construct();
 		date_default_timezone_set('Asia/Manila');
 
+		// Without this, a failure on the live site is an empty white page.
+		if (ENVIRONMENT === 'production' && ! is_cli()) set_exception_handler(function ($error) {
+			error_log('SMME: '.get_class($error).': '.$error->getMessage().' in '.$error->getFile().':'.$error->getLine());
+			while (ob_get_level() > 0) ob_end_clean();
+			show_error('', 500);
+		});
+
 		$this->config->load('smme');
 		$this->load->database();
-		$this->load->model('Rate_limit_model');
+		$this->load->model(array('Rate_limit_model', 'Schema_model'));
+		if ($this->db->conn_id) $this->schema_ready = $this->Schema_model->update();
 
 		if (is_cli()) return;
 
@@ -23,8 +35,8 @@ class MY_Controller extends CI_Controller {
 		// Public pages carry on without the database; see also Faq_model.
 		if ( ! $this->db->conn_id) return;
 
-		$ip = $this->input->ip_address();
-		if ($this->Rate_limit_model->hit('page|'.$ip, 60) > $this->config->item('requests_per_minute'))
+		$network = $this->Rate_limit_model->network($this->input->ip_address());
+		if ($this->Rate_limit_model->hit('page|'.$network, 60) > $this->config->item('requests_per_minute'))
 		{
 			header('Retry-After: 60');
 			show_error('Too many requests from your network. Please wait a minute and try again.', 429, 'Please slow down');
@@ -46,6 +58,9 @@ class Admin_Controller extends MY_Controller {
 	/** Set to TRUE in a controller that only the Super Admin may use. */
 	protected $super_only = FALSE;
 
+	/** Where the Super Admin only looks on: the methods open to them. NULL means all. */
+	protected $overseer_methods = NULL;
+
 	public function __construct()
 	{
 		parent::__construct();
@@ -60,6 +75,14 @@ class Admin_Controller extends MY_Controller {
 		{
 			show_error('The admin area cannot reach its database. Please try again in a few minutes.', 503, 'Admin is unavailable');
 		}
+
+		if ( ! $this->schema_ready)
+		{
+			show_error('The database needs an update that could not be made. Give its user the CREATE, ALTER, INDEX and REFERENCES rights, then reload this page. The reason is in the PHP error log.', 503, 'Admin is unavailable');
+		}
+
+		// Every form field here holds one value. A list is someone probing.
+		if (array_filter($this->input->post(), 'is_array')) show_error('That form could not be read.', 400, 'Nothing was saved');
 
 		$this->output
 			->set_header('Cache-Control: no-store')
@@ -76,13 +99,17 @@ class Admin_Controller extends MY_Controller {
 		{
 			if ( ! in_array($method, $this->guest_methods, TRUE)) redirect('admin/login');
 		}
-		elseif ($this->admin->must_change_password && ! in_array($method, array('account', 'logout'), TRUE))
+		elseif ($this->admin->must_change_password && ! in_array($method, array('account', 'photo', 'logout'), TRUE))
 		{
 			redirect('admin/account');
 		}
 		elseif ($this->super_only && $this->admin->role !== 'super_admin')
 		{
 			show_error('Only the Super Admin can open this page.', 403, 'Not available to your account');
+		}
+		elseif ($this->overseer_methods !== NULL && $this->admin->role === 'super_admin' && ! in_array($method, $this->overseer_methods, TRUE))
+		{
+			show_error('The Super Admin looks over the FAQs. Changing them is the work of an Admin account.', 403, 'Not available to your account');
 		}
 	}
 
@@ -147,7 +174,14 @@ class Admin_Controller extends MY_Controller {
 
 	protected function render($view, $data = array())
 	{
-		$data += array('admin' => $this->admin, 'errors' => array());
+		// open_group: the group to mark in the menu. query: set on pages with the search box.
+		$data += array('admin' => $this->admin, 'errors' => array(), 'section' => 'faqs', 'open_group' => NULL, 'query' => NULL);
+		$data['can_edit'] = $this->admin && $this->admin->role !== 'super_admin';
+		if ($this->admin)
+		{
+			$this->load->model('Faq_model');
+			$data['menu'] = $this->Faq_model->menu(FALSE);
+		}
 		$data['notice'] = $this->session->flashdata('notice');
 		$data['alert']  = $this->session->flashdata('error');
 

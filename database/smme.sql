@@ -22,6 +22,17 @@ CREATE TABLE admin_users (
   UNIQUE KEY uq_admin_username (username)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Names and photos of the admins, set in /admin/account.
+CREATE TABLE admin_profiles (
+  admin_id  INT UNSIGNED NOT NULL,
+  full_name VARCHAR(80)  NOT NULL DEFAULT '',
+  -- A small square JPEG, made from whatever was uploaded.
+  photo     MEDIUMBLOB   NULL,
+  photo_at  DATETIME     NULL,
+  PRIMARY KEY (admin_id),
+  CONSTRAINT fk_profile_admin FOREIGN KEY (admin_id) REFERENCES admin_users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE faq_groups (
   id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
   slug        VARCHAR(60)  NOT NULL,

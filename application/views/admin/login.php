@@ -3,7 +3,7 @@
     <h1>SMME Admin</h1>
     <p class="lead">Sign in to manage the portal’s FAQs.</p>
 <?php if (isset($errors['form'])): ?>
-    <p class="message message--error" role="alert"><?= icon('circle-alert') ?><span><?= html_escape($errors['form']) ?></span></p>
+    <p class="message message--error" role="alert" data-notice="error"><?= icon('circle-alert') ?><span><?= html_escape($errors['form']) ?></span></p>
 <?php endif; ?>
     <?= form_open('admin/login', array('class' => 'form')) ?>
       <div class="float">
@@ -19,7 +19,7 @@
         <label for="website">Leave this empty</label>
         <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
       </div>
-<?php if ($recaptcha->is_on()) $this->load->view('admin/recaptcha_box', array('recaptcha' => $recaptcha)); ?>
+<?php if ($recaptcha->is_required()) $this->load->view('admin/recaptcha_box', array('recaptcha' => $recaptcha)); ?>
       <button class="btn btn--primary btn--wide" type="submit">Sign in</button>
     <?= form_close() ?>
     <a class="gate__back" href="<?= site_url() ?>">Back to the portal</a>

@@ -5,8 +5,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * FAQ groups and their questions.
  *
  * A group whose `page` is set (smea, sbm, siif, sgc) also feeds the FAQ
- * section on that program page. The two methods used by public pages return
- * nothing when the database is down, so those pages still load.
+ * section on that program page. for_page() and menu() return nothing when the
+ * database is down, so the public pages still load.
  */
 class Faq_model extends CI_Model {
 
@@ -23,28 +23,46 @@ class Faq_model extends CI_Model {
 			->order_by('f.sort_order, f.id')->get()->result();
 	}
 
-	/** Groups with their questions, in display order. */
-	public function grouped($published_only)
+	/**
+	 * Groups in display order, each with its number of `questions`.
+	 *
+	 * With $published_only, hidden questions do not count and a group without
+	 * a visible question is left out.
+	 */
+	public function menu($published_only)
 	{
 		if ( ! $this->db->conn_id) return array();
 
+		return $this->db->select('g.*, COUNT(f.id) AS questions')->from('faq_groups g')
+			->join('faqs f', 'f.group_id = g.id'.($published_only ? ' AND f.is_published = 1' : ''), $published_only ? 'inner' : 'left')
+			->group_by('g.id')->order_by('g.sort_order, g.id')->get()->result();
+	}
+
+	/** One group's questions, in display order. */
+	public function questions($group_id, $published_only)
+	{
 		if ($published_only) $this->db->where('is_published', 1);
-		$by_group = array();
-		foreach ($this->db->order_by('sort_order, id')->get('faqs')->result() as $faq)
-		{
-			$by_group[$faq->group_id][] = $faq;
-		}
+		return $this->db->where('group_id', (int) $group_id)->order_by('sort_order, id')->get('faqs')->result();
+	}
+
+	/* -------------------------------- questions ------------------------------- */
+
+	/** Groups that have a question or answer containing $text, with those `faqs`. */
+	public function search($text)
+	{
+		$found = array();
+		$faqs  = $this->db->like('question', $text)->or_like('answer', $text)->order_by('sort_order, id')->get('faqs')->result();
+		foreach ($faqs as $faq) $found[$faq->group_id][] = $faq;
 
 		$groups = array();
 		foreach ($this->groups() as $group)
 		{
-			$group->faqs = isset($by_group[$group->id]) ? $by_group[$group->id] : array();
-			if ($group->faqs OR ! $published_only) $groups[] = $group;
+			if ( ! isset($found[$group->id])) continue;
+			$group->faqs = $found[$group->id];
+			$groups[] = $group;
 		}
 		return $groups;
 	}
-
-	/* -------------------------------- questions ------------------------------- */
 
 	public function find($id)
 	{
@@ -87,9 +105,10 @@ class Faq_model extends CI_Model {
 		$this->db->where('id', (int) $id)->delete('faqs');
 	}
 
-	public function move($faq, $direction)
+	/** @param string $to 'up', 'down', or the question's new number in its group */
+	public function move($faq, $to)
 	{
-		$this->shift('faqs', array('group_id' => $faq->group_id), $faq->id, $direction);
+		$this->reorder('faqs', array('group_id' => $faq->group_id), $faq->id, $to);
 	}
 
 	/* --------------------------------- groups --------------------------------- */
@@ -131,9 +150,10 @@ class Faq_model extends CI_Model {
 		$this->db->where('id', (int) $id)->delete('faq_groups');
 	}
 
-	public function move_group($id, $direction)
+	/** @param string $to 'up', 'down', or the group's new number */
+	public function move_group($id, $to)
 	{
-		$this->shift('faq_groups', array(), $id, $direction);
+		$this->reorder('faq_groups', array(), $id, $to);
 	}
 
 	/* --------------------------------- helpers -------------------------------- */
@@ -143,23 +163,30 @@ class Faq_model extends CI_Model {
 		return (int) $this->db->select_max('sort_order')->where($where)->get($table)->row()->sort_order + 1;
 	}
 
-	/** Swap a row with its neighbour and renumber the list. */
-	private function shift($table, array $where, $id, $direction)
+	/** Move a row to another place in its list and renumber the list from 1. */
+	private function reorder($table, array $where, $id, $to)
 	{
-		$ids = array_map('intval', array_column(
-			$this->db->select('id')->where($where)->order_by('sort_order, id')->get($table)->result_array(), 'id'
-		));
-		$from = array_search((int) $id, $ids, TRUE);
-		$to   = $direction === 'up' ? $from - 1 : $from + 1;
-		if ($from === FALSE OR ! isset($ids[$to])) return;
-
-		list($ids[$from], $ids[$to]) = array($ids[$to], $ids[$from]);
-
 		$this->db->trans_start();
-		foreach ($ids as $position => $row_id)
+
+		$places = array_column(
+			$this->db->select('id, sort_order')->where($where)->order_by('sort_order, id')->get($table)->result_array(), 'sort_order', 'id'
+		);
+		$ids  = array_keys($places);
+		$from = array_search((int) $id, $ids, TRUE);
+
+		if ($from !== FALSE)
 		{
-			$this->db->where('id', $row_id)->update($table, array('sort_order' => $position + 1));
+			$index = $to === 'up' ? $from - 1 : ($to === 'down' ? $from + 1 : (int) $to - 1);
+			array_splice($ids, $from, 1);
+			array_splice($ids, max(0, min($index, count($ids))), 0, array((int) $id));
+
+			foreach ($ids as $i => $row_id)
+			{
+				if ((int) $places[$row_id] === $i + 1) continue;
+				$this->db->where('id', $row_id)->update($table, array('sort_order' => $i + 1));
+			}
 		}
+
 		$this->db->trans_complete();
 	}
 
