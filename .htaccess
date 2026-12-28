@@ -1,7 +1,68 @@
-AddType application/x-httpd-php .html
+DirectoryIndex index.php
+ServerSignature Off
 
+<IfModule mod_autoindex.c>
+  Options -Indexes
+</IfModule>
+
+RewriteEngine On
+
+# ---------------------------------------------------------------------------
+# Refuse what a visitor never needs
+# ---------------------------------------------------------------------------
+
+# Dotfiles (.git, .gitignore, .DS_Store, ...)
+RewriteRule (^|/)\.(?!well-known) - [F]
+
+# Code, database scripts and project notes
+RewriteRule ^(application|system|database)(/|$) - [F,NC]
+RewriteRule \.(sql|md|log|sh|ini|lock|bak|zip)$ - [F,NC]
+RewriteRule ^(readme|license)\.txt$ - [F,NC]
+
+# Only the request types the site uses
+RewriteCond %{REQUEST_METHOD} !^(GET|HEAD|POST)$
+RewriteRule ^ - [F]
+
+# Attack tools, scrapers, AI and bulk SEO crawlers, and clients with no name.
+# Google, Bing and link previews are not affected. Names can be faked, so this
+# only cuts noise; the login limits and request limit do the real work.
+RewriteCond %{HTTP_USER_AGENT} ^-?$ [OR]
+RewriteCond %{HTTP_USER_AGENT} (sqlmap|nikto|nmap|masscan|zgrab|nuclei|wpscan|acunetix|nessus|openvas|dirbuster|gobuster|feroxbuster|ffuf|hydra|havij) [NC,OR]
+RewriteCond %{HTTP_USER_AGENT} (scrapy|httrack|python-requests|python-urllib|aiohttp|libwww-perl|webcopier|webzip|teleport|harvest|headlesschrome|phantomjs) [NC,OR]
+RewriteCond %{HTTP_USER_AGENT} (gptbot|claudebot|anthropic-ai|ccbot|meta-externalagent|bytespider|amazonbot|perplexitybot|cohere-ai|diffbot|ahrefsbot|semrushbot|mj12bot|dotbot|dataforseobot|petalbot) [NC]
+RewriteRule !^robots\.txt$ - [F]
+
+# ---------------------------------------------------------------------------
+# Routing
+# ---------------------------------------------------------------------------
+
+# Old static addresses: /index.html -> /, /about.html -> /about
+RewriteCond %{REQUEST_URI} ^(.*/)index\.html$
+RewriteRule ^index\.html$ %1 [R=301,L,NS]
+RewriteCond %{REQUEST_URI} ^(.*/)[a-z]+\.html$
+RewriteRule ^(about|functions|smea|sbm|siif|sgc|resources|faq|updates)\.html$ %1$1 [R=301,L,NS]
+
+# Everything that is not a real file goes to CodeIgniter
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php/$1 [L]
+
+# ---------------------------------------------------------------------------
+# Response headers (page caching rules are set in core/MY_Controller.php)
+# ---------------------------------------------------------------------------
 <IfModule mod_headers.c>
-  <FilesMatch "\.(html|css|js)$">
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  # Only this site's own scripts can run, so injected ones are ignored.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  # Once a browser has seen the site on HTTPS, it refuses plain HTTP.
+  Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
+
+  <FilesMatch "\.(css|js)$">
     Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
 </IfModule>
