@@ -21,6 +21,9 @@ $code  = preg_replace('/0/', $logo, (string) (int) $status_code, 1, $has_zero);
   <meta name="robots" content="noindex" />
   <meta name="theme-color" content="#123b4a" />
   <title><?= $heading ?> — SDO Davao Oriental SMME Portal</title>
+  <link rel="icon" href="<?= $base ?>favicon.ico?v=1" sizes="32x32" />
+  <link rel="icon" href="<?= $base ?>assets/favicon.svg?v=1" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="<?= $base ?>assets/apple-touch-icon.png?v=1" />
   <link rel="stylesheet" href="<?= $base ?>assets/error.css?v=3" />
 </head>
 <body class="error">

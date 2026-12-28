@@ -52,6 +52,11 @@ RewriteRule ^(.*)$ index.php/$1 [L]
 # ---------------------------------------------------------------------------
 SetEnvIf Request_URI "/admin/(login|settings)/?$" SMME_RECAPTCHA
 
+# Some servers do not know this one, and "nosniff" stops browsers guessing.
+<IfModule mod_mime.c>
+  AddType image/x-icon .ico
+</IfModule>
+
 <IfModule mod_headers.c>
   Header always unset X-Powered-By
   Header unset X-Powered-By

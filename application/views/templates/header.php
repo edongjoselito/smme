@@ -7,6 +7,9 @@
   <meta name="description" content="<?= html_escape($description) ?>" />
   <meta name="theme-color" content="#123b4a" />
   <title><?= html_escape($title) ?></title>
+  <link rel="icon" href="<?= base_url('favicon.ico') ?>?v=1" sizes="32x32" />
+  <link rel="icon" href="<?= base_url('assets/favicon.svg') ?>?v=1" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="<?= base_url('assets/apple-touch-icon.png') ?>?v=1" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />

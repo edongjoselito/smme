@@ -7,6 +7,9 @@
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="theme-color" content="#123b4a" />
   <title><?= html_escape($title) ?> — SMME Admin</title>
+  <link rel="icon" href="<?= base_url('favicon.ico') ?>?v=1" sizes="32x32" />
+  <link rel="icon" href="<?= base_url('assets/favicon.svg') ?>?v=1" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="<?= base_url('assets/apple-touch-icon.png') ?>?v=1" />
   <link rel="preload" href="<?= base_url('assets/fonts/sora/sora-latin.woff2') ?>" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="<?= base_url('assets/sileo.css') ?>?v=1" />
   <link rel="stylesheet" href="<?= base_url('assets/admin.css') ?>?v=9" />

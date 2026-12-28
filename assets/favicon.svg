@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 88 88">
+  <!-- smme-logo.svg redrawn for browser tabs: no thin lines, larger chart -->
+  <defs>
+    <linearGradient id="g" x1="12" y1="8" x2="84" y2="88" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0d9488"/><stop offset="1" stop-color="#123b4a"/>
+    </linearGradient>
+  </defs>
+  <path d="M48 5 82 17v27c0 22-13 38-34 47C27 82 14 66 14 44V17L48 5Z" fill="url(#g)"/>
+  <rect x="26" y="48" width="11" height="20" rx="2" fill="#fbbf24"/>
+  <rect x="42.5" y="42" width="11" height="26" rx="2" fill="#fff"/>
+  <rect x="59" y="28" width="11" height="40" rx="2" fill="#99f6e4"/>
+  <path d="m27 32 9 8 16-17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
